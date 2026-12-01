@@ -36,11 +36,11 @@ BUILDER_TAG=1.89.0-bookworm
 RUNTIME_NAME=docker.io/library/debian
 # renovate: datasource=docker depName=docker.io/library/debian
 RUNTIME_TAG=bookworm-slim
-RUNTIME_DIGEST=sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc
+RUNTIME_DIGEST=sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
 UPSTREAM_NAME=ghcr.io/mapleprivacylabs/maple-proxy
 # renovate: datasource=docker depName=ghcr.io/mapleprivacylabs/maple-proxy
-UPSTREAM_TAG=0.5.0
-UPSTREAM_DIGEST=sha256:d6165a34aa2ea50d206e57223a3016da4051ddf9f8bd87f8636c2d1b5ed9940a
+UPSTREAM_TAG=0.5.1
+UPSTREAM_DIGEST=sha256:2fdff64378e418c4baf4542a5f1f933175f6592107736077eadadcda57b25c3c
 # renovate: ignore the tag the build imports as, not an input
 OUT_TAG=${OUT_TAG:-migrated}
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
