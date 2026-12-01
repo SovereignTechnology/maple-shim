@@ -4,8 +4,9 @@ The single holder of the Maple API keys, in front of maple-proxy. Originally
 just an audio adapter; it now also brokers credentials and fails over between
 the Max and Pro plans.
 
-- Runs as the Kata VM `maple-shim` on **10.44.0.64:8176** (2026-08-30 cutover;
-  `kata/host-workloads.tsv` in sovtech/platform). The script lives in the
+- Runs as the Kata VM `maple-shim` on port 8176 (2026-08-30 cutover; its address
+  is in `kata/host-workloads.tsv` in sovtech/platform, a private repo, like the
+  other `sovtech/*` repos named here). The script lives in the
   image built from this directory's `Dockerfile` — editing
   `/usr/local/bin/maple-shim.py` on the host now changes nothing.
   **No docker is needed (dockerd stays disabled on ubuntu-server):**
@@ -24,8 +25,9 @@ the Max and Pro plans.
   docker.io/kata/host-maple-shim:migrated`), then `systemctl restart kata-maple-shim`.
   Rollback: retag `:pre-<change>` back to `:migrated` and restart. (The 2026-09-25
   deploy used the earlier one-layer method; its rollback is `:pre-failover`.)
-- Published on the tailnet by Caddy as `https://100.64.0.11:62054`
-  (`caddy/services.tsv` in sovtech/platform, row `maple-shim`; auburn-cowboys Local Root CA).
+- Published on the private network by Caddy over HTTPS with a local CA
+  (`caddy/services.tsv` in sovtech/platform, row `maple-shim`). Below,
+  `<shim-url>` is that address and `<shim-vm>` is the VM's own.
 
 ## Why it holds the keys
 
@@ -275,7 +277,7 @@ ubuntu-server.
   (see "Transcription needs an account login"); a relay-key client's request
   goes out with its own key, as before.
 
-Point any OpenAI-compatible client at `https://100.64.0.11:62054/v1` with its
+Point any OpenAI-compatible client at `<shim-url>/v1` with its
 per-client token. Audio endpoints need the paid Maple tier.
 
 **Audio requires the patched maple-proxy image** (`maple-proxy/` in this repo):
@@ -298,11 +300,11 @@ A third-and-later field on a `tokens` line is a flag for that client.
 
 | client | endpoint | notes |
 |---|---|---|
-| opencode (latitude, laptop2) | Caddy `:62054` | token in `auth.json` |
-| openclaw (booty) | `127.0.0.1:18080` → socat → `:62054` | `maple-shim-tunnel.service` |
-| ourtranslate | `10.44.0.64:8176` | chat + `TTS_BACKEND`/`STT_BACKEND=maple` |
-| home-assistant | `10.44.0.64:8176/v1` | `native-audio`; `maple_tts` + `maple_stt` + `llama_conversation` |
-| sovtechpro[bot] broker (booty) | `127.0.0.1:18080` → socat → `:62054` | token label `sovtech-bot`, sealed on booty as `sovtech-bot.maple-key`; only the broker holds it, the bot's front doors and Maple coding jobs reach Maple through the broker |
+| opencode (latitude, laptop2) | `<shim-url>` | token in `auth.json` |
+| openclaw (booty) | `127.0.0.1:18080` → socat → `<shim-url>` | `maple-shim-tunnel.service` |
+| ourtranslate | `<shim-vm>:8176` | chat + `TTS_BACKEND`/`STT_BACKEND=maple` |
+| home-assistant | `<shim-vm>:8176/v1` | `native-audio`; `maple_tts` + `maple_stt` + `llama_conversation` |
+| sovtechpro[bot] broker (booty) | `127.0.0.1:18080` → socat → `<shim-url>` | token label `sovtech-bot`, sealed on booty as `sovtech-bot.maple-key`; only the broker holds it, the bot's front doors and Maple coding jobs reach Maple through the broker |
 
 Home Assistant was found on 2026-09-02 holding a **raw Pro key** and pointing
 straight at maple-proxy — outside the shim, so it had no failover and simply

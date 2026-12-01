@@ -29,7 +29,7 @@
 > carries the crypto-bigint advisory fix (RUSTSEC-2026-0387) and the 360 s stream
 > idle default that lets the backend's 300 s provider-timeout error reach clients.
 
-`maple-proxy` (10.44.0.22:8080) runs upstream Maple proxy plus
+`maple-proxy` (a Kata VM on the host's private bridge) runs upstream Maple proxy plus
 `audio-endpoints.patch` (2 router lines): the stock proxy 404s
 `/v1/audio/speech` and `/v1/audio/transcriptions`, but the opensecret crate and
 the enclave support both. Home Assistant's maple_tts/maple_stt components and
@@ -72,11 +72,10 @@ README). What the patch guarantees, and its unit tests check:
   accounts cannot grow the map, and a **wrong password never evicts a working
   session**: the cached one is replaced only after the new password logs in.
 
-**Exposure.** The proxy API is reachable on the tailnet (Caddy `:62053`) and
-through the `maple-proxy api-multi` onion, not only from the shim. Anyone who
-reaches it could already use a key of their own, and now an account of their
-own. Each attempted login costs one attestation handshake plus one login call
-to the enclave, so the patch amplifies traffic toward Maple; it has no rate limit.
+**Exposure.** Keep the proxy API off the public internet. Anyone who reaches it
+can use a key of their own, and with this patch an account of their own. Each
+attempted login costs one attestation handshake plus one login call to the
+enclave, so the patch amplifies traffic toward Maple; it has no rate limit.
 
 It is applied after `audio-endpoints.patch` (it replaces that route's handler),
 and `build-image.sh` refuses to continue if either did not apply.

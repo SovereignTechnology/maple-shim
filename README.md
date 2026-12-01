@@ -15,7 +15,7 @@ is preserved.
 
 | directory | what it is |
 |---|---|
-| [`maple-shim/`](maple-shim/README.md) | The single holder of the Maple API keys, in front of maple-proxy. Per-client tokens, Max→Pro quota failover, an exhaustion latch, and the OpenAI-compatible audio endpoints. Deployed as the Kata VM `maple-shim` on `10.44.0.64:8176`, published by Caddy as `https://100.64.0.11:62054`. |
+| [`maple-shim/`](maple-shim/README.md) | The single holder of the Maple API keys, in front of maple-proxy. Per-client tokens, Max→Pro quota failover, an exhaustion latch, and the OpenAI-compatible audio endpoints. Deployed as the Kata VM `maple-shim`, published on the private network by Caddy. |
 | [`maple-proxy/`](maple-proxy/README.md) | The patched `maple-proxy` (upstream Maple 0.5.0 from the `MaplePrivacyLabs/Maple` monorepo, commit `c760e5b8`, the revision upstream's 0.5.0 image names) + `audio-endpoints.patch`, which adds the enclave's audio endpoints (the shim's audio calls fail with a relayed 404 against the stock proxy), + `transcription-session.patch`, which logs in as an account for transcription (the enclave refuses keys there). Built with `maple-proxy/build-image.sh` (no docker). |
 
 ## Deploy
