@@ -1,21 +1,28 @@
-# maple-proxy: audio + transcription-session patches (upstream 0.5.0, monorepo)
+# maple-proxy: audio + transcription-session patches (upstream 0.5.1, monorepo)
 
 > **Upstream status (checked 2026-11-03).** The standalone
 > `OpenSecretCloud/maple-proxy` repo was **retired on 2026-09-08**; development
 > moved to [`MaplePrivacyLabs/Maple`, `proxy/`](https://github.com/MaplePrivacyLabs/Maple/tree/master/proxy).
 > Replacement images publish to `ghcr.io/mapleprivacylabs/maple-proxy`, one
-> version tag per proxy release (0.4.0 to 0.4.5, then 0.5.0 on 2026-11-04);
+> version tag per proxy release (0.4.0 to 0.4.5, 0.5.0 on 2026-11-04, then 0.5.1);
 > the legacy `ghcr.io/opensecretcloud/maple-proxy` publisher is disabled.
 >
-> **We are now on 0.5.0** (2026-11-06), monorepo commit
-> `c760e5b833c7724717deb54478b847bfc7fd0172`: the revision the upstream image
-> `ghcr.io/mapleprivacylabs/maple-proxy:0.5.0` names, which `build-image.sh`
+> **We are now on 0.5.1** (2026-12-02), monorepo commit
+> `58bca75907877313b0db0ed969514b1a61ccab13`: the revision the upstream image
+> `ghcr.io/mapleprivacylabs/maple-proxy:0.5.1` names, which `build-image.sh`
 > reads from its label and enforces. The audio routes are still absent upstream
 > (the table is health, `/`, models, chat, embeddings and `/v1/systemone`), so
-> `audio-endpoints.patch` is still required; it applies to 0.5.0 unchanged.
-> The `0.4.5-audio` image stays imported as the rollback.
+> `audio-endpoints.patch` is still required; both patches apply to 0.5.1
+> unchanged. The `0.5.0-audio` image stays imported as the rollback.
 >
-> **What 0.5.0 changes for us** (`proxy/` and `sdk/rust/`, `ea026815..c760e5b8`,
+> **What 0.5.1 changes for us** (`proxy/` and `sdk/rust/`, `c760e5b8..58bca759`):
+> SDK 5.0.0 and proxy 0.5.1 are prepared for crates.io (#1671); the SDK drops
+> the unused Transport V1 (#1650); a provider's context-length rejection now
+> comes back as `context_length_exceeded` (#1627); the account side gains
+> recovery codes and a password reset that keeps the seed (#1470); the model
+> catalog serves picker groups (#1538); yanked crates were replaced (#1526).
+>
+> **What 0.5.0 changed for us** (`proxy/` and `sdk/rust/`, `ea026815..c760e5b8`,
 > 4 commits): the standalone binary tags its encrypted requests with client app
 > `proxy` (upstream: no effect on authentication, model routing or pricing);
 > SDK 4.2.0 adds optional catalog fields. No new environment knobs. Separately,
@@ -174,7 +181,7 @@ binary on a newer-glibc host and copy it in.
 ## Deploy
 
 The image ref is generated from `incus/containers.tsv` column 2 in
-sovtech/platform (`maple-proxy-0.5.0-audio`); change it there, not by hand in
+sovtech/platform (`maple-proxy-0.5.1-audio`); change it there, not by hand in
 the unit. A version change is the "new alias" pattern. **First** re-point the
 `maple-proxy` row of sovtech/fleet-scan `coverage.tsv` to the new
 `kata/images.tsv` row (it is that row's exemption, so platform's L07 stays red
@@ -187,21 +194,35 @@ until it lands; 2026-11-03), then:
     sudo systemctl restart kata-maple-proxy
 
 **Rollback.** Within one alias, a rebuild is a retag, so the previous build stays
-imported under a `pre-…` tag of the same alias. Since 2026-11-16 that is
-`docker.io/kata/maple-proxy-0.5.0-audio:pre-repo-20261116` (`sha256:d803f535…`,
-the 2026-11-10 build): `ctr -n default image tag --force
-docker.io/kata/maple-proxy-0.5.0-audio:pre-repo-20261116
-docker.io/kata/maple-proxy-0.5.0-audio:migrated` and restart. Across a version
-change (a new alias), the old alias's image stays imported too
-(`maple-proxy-0.4.5-audio:migrated`, `sha256:e93e5211…`). Retag it onto the new
-alias for a quick rollback, or for a clean one: revert the tsv row, pull,
-`gen-kata-units.sh --install`, restart. Drop the audio patch and both shim audio
+imported under a `pre-…` tag of the same alias (`ctr -n default image tag --force
+<alias>:pre-<label> <alias>:migrated`, then restart). Across a version change (a
+new alias), the old alias's image stays imported too: since 2026-12-02 that is
+`maple-proxy-0.5.0-audio:migrated` (`sha256:411b818e…`, the 2026-11-16 build; its
+own `:pre-repo-20261116` is the 2026-11-10 build, `sha256:d803f535…`). Retag it
+onto the new alias for a quick rollback, or for a clean one: revert the tsv row
+and the unit's image line, pull, `gen-kata-units.sh --install`, restart. Drop the audio patch and both shim audio
 paths 404 again; drop the transcription patch and transcription 403s. `ctr` renders
 the hyphen in a ref as a space in its own output — never parse that output for
 a ref.
 
 ## Deploys
 
+- **2026-12-02 — 0.5.1-audio from git, both patches, fresh runtime.** `build-image.sh`
+  at maple-shim main `a77e65e`, `SRC` = monorepo `58bca759` (upstream's
+  `ghcr.io/mapleprivacylabs/maple-proxy:0.5.1`, `sha256:2fdff643…`, names it), runtime
+  `debian:bookworm-slim` `sha256:e67eeead…` (Renovate !11) + apt upgrade
+  (`libpam` 1.5.2-6+deb12u3, `libzstd1` and `zlib1g` +deb12u1), builder unchanged.
+  A new alias: `docker.io/kata/maple-proxy-0.5.1-audio:migrated` (`sha256:feee7f43…`).
+  `refresh-layer.sh --no-import`: nothing to update; `build-ca-layer.sh`: neither
+  eMudhra root. Tests first (Kata): `cargo test --locked` 44 + 2 + 3 passed and
+  `cargo fmt --check` clean. Switched 01:46Z by a guarded unit change (the platform row
+  and unit name the alias; the generator output differed from the installed units only
+  in that image line): up in 30 s, no restarts, guest binary sha256 `29af58ba` = the
+  build, `/health` says 0.5.1. A probe through the shim with a short-lived token:
+  `/v1/models` 200 with 14 models and `/v1/embeddings` 200 with 768 dimensions (both
+  Maple plans were out of quota, so chat and audio were not exercised). Rollback: put
+  `maple-proxy-0.5.0-audio` back in the row and the unit, `gen-kata-units.sh
+  --install`, restart (`sha256:411b818e…`, the 11-16 build, stays imported).
 - **2026-11-16 — 0.5.0-audio from git, both patches, fresh runtime.** `build-image.sh`
   at maple-shim main `2729e6f`, `SRC` = monorepo `c760e5b8`, runtime
   `debian:bookworm-slim` `sha256:734a72b3…` (Renovate !6) + apt upgrade:

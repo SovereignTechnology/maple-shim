@@ -196,6 +196,19 @@ Kata VM (`kata-run --cwd maple-shim -- …`), never on a laptop.
 
 ## Deploys
 
+- **2026-12-02 — fresh base, same code.** `build-image.sh` at main `a77e65e`:
+  `python:3.15-slim` `sha256:08a4c22c…` (Renovate !12), Python 3.15.2, Debian 13;
+  `maple-shim.py` unchanged (sha256 `0cd59f88`). `refresh-layer.sh` added one layer
+  (`libzstd1` 1.5.7+dfsg-1+deb13u1, `login.defs` and `passwd` 1:4.17.4-2+deb13u1; the
+  base already carried the `openssl`, `libc6` and `zlib` fixes of the 11-16 layer):
+  `docker.io/kata/host-maple-shim:repo-20261201-refresh` (`sha256:d4c98925…`).
+  `build-ca-layer.sh`: neither eMudhra root. Switched 01:47Z by a guarded retag, one
+  restart: up in 29 s, no restarts, guest `maple-shim.py` sha256 `0cd59f88` = this
+  repo's, `/health` ok with both transcription logins configured. A probe through the
+  shim to the enclave with a short-lived token (on the new proxy, 0.5.1):
+  `/v1/models` 200, `/v1/embeddings` 200 at 768 dimensions. Rollback: `ctr -n default
+  image tag --force docker.io/kata/host-maple-shim:pre-repo-20261201
+  docker.io/kata/host-maple-shim:migrated`, then restart (`ec957d0e`, the 11-16 build).
 - **2026-11-16 — from git again: login mode, redaction, fresh base.** `build-image.sh`
   at main `2729e6f` (full base rebuild, `python:3.15-slim` `sha256:65a65fc7…` from
   Renovate !7, Python 3.15.2) gave `host-maple-shim:repo-20261116` (`5a1ed50f`). The
